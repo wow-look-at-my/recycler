@@ -72,7 +72,6 @@ func (m *model) report(verb string, done int, last string, failed []string, skip
 	m.say(strings.Join(parts, "; "), style)
 }
 
-
 // openPrompt asks where to restore the targets, starting from the directory the interface was opened in.
 func (m *model) openPrompt() {
 	if len(m.targets()) == 0 {
