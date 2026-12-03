@@ -152,7 +152,12 @@ func discardPatterns() ([]string, error) {
 		// No state directory holds no settings file, so no pattern exists.
 		return nil, nil
 	}
-	s, err := readSettings(filepath.Join(dir, settingsFile))
+	return readDiscard(filepath.Join(dir, settingsFile))
+}
+
+// readDiscard reads the discard patterns of the settings file at path.
+func readDiscard(path string) ([]string, error) {
+	s, err := readSettings(path)
 	if err != nil {
 		return nil, fmt.Errorf("%w; no discard pattern was applied", err)
 	}

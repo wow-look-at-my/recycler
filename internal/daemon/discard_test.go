@@ -10,8 +10,8 @@ import (
 )
 
 func TestADiscardPatternMatchesAPathAndWhatIsUnderIt(t *testing.T) {
-	t.Serial("sets HOME")
-	t.Setenv("HOME", "/home/ada")
+	home, err := os.UserHomeDir()
+	require.NoError(t, err)
 	cases := []struct {
 		pattern, path string
 		want          bool
@@ -34,8 +34,8 @@ func TestADiscardPatternMatchesAPathAndWhatIsUnderIt(t *testing.T) {
 		{"/srv/**/target", "/opt/app/target", false},
 		{"/srv/out/**", "/srv/out/a/b", true},
 
-		{"~/src/*/target", "/home/ada/src/app/target", true},
-		{"~/src/*/target", "/home/bob/src/app/target", false},
+		{"~/src/*/target", filepath.Join(home, "src", "app", "target"), true},
+		{"~/src/*/target", filepath.Join(home, "elsewhere", "src", "app", "target"), false},
 		{"dist/assets", "/srv/site/dist/assets/app.js", true},
 		{"dist/assets", "/srv/site/dist/app.js", false},
 		{" target/ ", "/srv/app/target", true},
@@ -54,10 +54,11 @@ func TestADiscardPatternMatchesAPathAndWhatIsUnderIt(t *testing.T) {
 }
 
 func TestAPatternTooWideIsRefused(t *testing.T) {
-	t.Serial("sets HOME")
-	t.Setenv("HOME", "/home/ada")
+	home, err := os.UserHomeDir()
+	require.NoError(t, err)
 	for _, pattern := range []string{
-		"", "  ", "/", "~", "*", "**", "**/*", "/home", "/home/*", "/home/ada", "/*/ada", "ada", "a*", "~/**",
+		"", "  ", "/", "~", "*", "**", "**/*", "~/**",
+		home, filepath.Dir(home), filepath.Join(filepath.Dir(home), "*"), filepath.Base(home), filepath.Base(home)[:1] + "*",
 		"../build", "./build", "/srv/../home", "[", "/srv/[a-",
 	} {
 		assert.Error(t, ValidateDiscard(pattern), "%q", pattern)
@@ -128,36 +129,30 @@ func TestADiscardPatternMatchesThroughASymbolicLink(t *testing.T) {
 
 // No path is discarded until a person adds a pattern: a recycle with no settings file keeps everything.
 func TestNothingIsDiscardedByDefault(t *testing.T) {
-	t.Serial("replaces StateDir")
-	dir := t.TempDir()
-	old := StateDir
-	StateDir = func() (string, error) { return filepath.Join(dir, "absent"), nil }
-	t.Cleanup(func() { StateDir = old })
-
-	patterns, err := discardPatterns()
+	absent := filepath.Join(t.TempDir(), "absent")
+	patterns, err := readDiscard(filepath.Join(absent, settingsFile))
 	require.NoError(t, err)
 	assert.Empty(t, patterns)
-	assert.NoDirExists(t, filepath.Join(dir, "absent"), "reading the settings creates nothing")
+	assert.NoDirExists(t, absent, "reading the settings creates nothing")
 	assert.Empty(t, Settings{}.Discard)
 }
 
-// A settings file that cannot be read discards nothing, and says so: a typing mistake must not delete, and must not
+// A settings file that cannot be read discards nothing, and says so. A mistake in it must not delete, and must not
 // pass in silence.
 func TestASettingsFileThatCannotBeReadDiscardsNothing(t *testing.T) {
-	t.Serial("replaces StateDir")
-	dir := t.TempDir()
-	old := StateDir
-	StateDir = func() (string, error) { return dir, nil }
-	t.Cleanup(func() { StateDir = old })
-
-	require.NoError(t, os.WriteFile(filepath.Join(dir, settingsFile), []byte(`{"discard": ["build"`), 0o600))
-	patterns, err := discardPatterns()
+	path := filepath.Join(t.TempDir(), settingsFile)
+	require.NoError(t, os.WriteFile(path, []byte(`{"discard": ["build"`), 0o600))
+	patterns, err := readDiscard(path)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "no discard pattern was applied")
 	assert.Empty(t, patterns)
 
-	require.NoError(t, os.WriteFile(filepath.Join(dir, settingsFile), []byte(`{"discard": ["build", "*.o"]}`), 0o600))
-	patterns, err = discardPatterns()
+	require.NoError(t, os.WriteFile(path, []byte(`{"discard": ["build", "*.o"]}`), 0o600))
+	patterns, err = readDiscard(path)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"build", "*.o"}, patterns)
+
+	require.NoError(t, os.WriteFile(path, []byte(`{"discard": ["*"]}`), 0o600))
+	_, err = readDiscard(path)
+	require.Error(t, err, "a pattern too wide refuses the whole file")
 }
