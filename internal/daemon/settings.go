@@ -28,7 +28,13 @@ type Settings struct {
 
 	// Folders are the directories the daemon keeps under a size.
 	Folders []Folder `json:"folders,omitempty"`
+
+	// Discard are patterns of paths nothing is kept from.
+	Discard []string `json:"discard,omitempty"`
 }
+
+// settingsFile is the name of the settings file in the state directory.
+const settingsFile = "settings.json"
 
 // Flags are settings given on the daemon command line.
 var Flags Settings
@@ -78,6 +84,11 @@ func ValidateFlags(s Settings) error {
 func (s Settings) Validate() error {
 	for _, f := range s.Folders {
 		if err := f.Validate(); err != nil {
+			return err
+		}
+	}
+	for _, pattern := range s.Discard {
+		if err := ValidateDiscard(pattern); err != nil {
 			return err
 		}
 	}
@@ -150,7 +161,7 @@ func Targets(s Settings) ([]Target, error) {
 }
 
 // SettingsPath answers the file the settings live in, beside the daemon lock.
-func SettingsPath() (string, error) { return statePath("settings.json") }
+func SettingsPath() (string, error) { return statePath(settingsFile) }
 
 // LoadSettings reads the settings. A missing file is the built-in behaviour.
 func LoadSettings() (Settings, error) {
@@ -260,6 +271,9 @@ func (s Settings) describe() string {
 	line := fmt.Sprintf("keep %s free; verbose %t", free, s.Verbose)
 	for _, f := range s.Folders {
 		line += "; keep " + f.String()
+	}
+	for _, pattern := range s.Discard {
+		line += "; keep nothing recycled from " + pattern
 	}
 	return line
 }

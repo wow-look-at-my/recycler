@@ -32,6 +32,8 @@ func isolateTrash(t *testing.T) string {
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_DATA_HOME", filepath.Join(home, ".local", "share"))
 	t.Setenv(noDaemonEnv, "1")
+	// A recycle reads the settings file. The one of the host must not decide what a test deletes.
+	isolateState(t)
 
 	// Every volume of the host keeps a trash of its own, which HOME does not move.
 	mounts := trash.Mounts

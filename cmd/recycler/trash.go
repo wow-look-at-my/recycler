@@ -25,7 +25,11 @@ daemon keeps free, or when a path is larger than what is left, the bin first
 gives back its oldest items there to make room. A path is deleted outright only
 when everything the bin holds there cannot make that room. Saying either is not
 optional: the lines naming what went go to standard error and --quiet does not
-suppress them.`,
+suppress them.
+
+A path under a discard pattern of the settings is deleted too, and reported the
+same way. No path is discarded until you add a pattern: see "recycler config
+discard".`,
 	Args: cobra.MinimumNArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		quiet, _ := cmd.Flags().GetBool("quiet")

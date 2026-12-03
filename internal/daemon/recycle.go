@@ -17,20 +17,30 @@ import (
 )
 
 // Recycle moves each path into the bin. A path the bin has no room for costs
-// the oldest items there first. Only a path those cannot cover is deleted.
+// the oldest items there first. Only a path those cannot cover is deleted, and
+// a path under a discard pattern of the settings.
 func Recycle(paths []string) ([]bin.Disposal, error) {
 	b, err := trash.Backend()
 	if err != nil {
 		return nil, err
 	}
-	return recycleInto(b, paths, freeAt, fsutil.SameFilesystem)
+	// A settings file that cannot be read discards nothing. The paths still reach the bin, and the caller gets the error.
+	discard, unread := discardPatterns()
+	r := &room{b: b, free: freeAt, same: fsutil.SameFilesystem, discard: discard}
+	disposals, err := r.recycle(paths)
+	return disposals, errors.Join(unread, err)
 }
 
 // recycleInto is Recycle against a stated bin and injected filesystem probes.
 func recycleInto(b bin.Backend, paths []string,
 	free func(string) (uint64, uint64, error), same func(a, b string) (bool, error),
 ) ([]bin.Disposal, error) {
-	r := &room{b: b, free: free, same: same}
+	return (&room{b: b, free: free, same: same}).recycle(paths)
+}
+
+// recycle moves each path into the bin of r, less what place deleted.
+func (r *room) recycle(paths []string) ([]bin.Disposal, error) {
+	b := r.b
 	order := make(map[string]int, len(paths))
 	costs := make(map[string]bin.Disposal, len(paths))
 	deleted := make([]bin.Disposal, 0, len(paths))
@@ -87,6 +97,9 @@ type room struct {
 	same  func(a, b string) (bool, error)
 	disks []*disk
 
+	// discard holds the patterns of paths nothing is kept from.
+	discard []string
+
 	items  []bin.Item
 	listed bool
 }
@@ -123,6 +136,12 @@ func (r *room) place(path string) (bin.Disposal, error) {
 	}
 	if _, err := os.Lstat(abs); err != nil {
 		return bin.Disposal{}, nil
+	}
+	if pattern, ok := discarded(r.discard, abs); ok {
+		if err := os.RemoveAll(abs); err != nil {
+			return bin.Disposal{}, fmt.Errorf("deleting %s: %w", path, err)
+		}
+		return bin.Disposal{Path: abs, Permanent: true, Reason: "the settings keep nothing recycled from " + pattern}, nil
 	}
 	dir, err := r.b.DirFor(abs)
 	if err != nil {
