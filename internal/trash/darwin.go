@@ -253,12 +253,12 @@ func (t *macTrash) Restore(id, dest string) (string, error) {
 
 // Evict destroys a trashed item and the put back record naming it. The
 // trash's .DS_Store does not keep growing with records for items long gone.
-func (t *macTrash) Evict(id string) error {
+func (t *macTrash) Evict(id string, freed func(int64)) error {
 	file, err := t.resolveID(id)
 	if err != nil {
 		return err
 	}
-	if err := os.RemoveAll(file); err != nil {
+	if err := fsutil.RemoveAll(file, freed); err != nil {
 		return err
 	}
 	return putback.Clear(filepath.Dir(file), filepath.Base(file))

@@ -87,7 +87,8 @@ type Backend interface {
 	DirFor(path string) (string, error)
 	List() ([]Item, error)
 	Restore(id, dest string) (string, error)
-	Evict(id string) error
+	// Evict destroys the item. It tells freed the length of each file as that file goes. A nil freed is told nothing.
+	Evict(id string, freed func(int64)) error
 
 	// Dirs answers this user's bin directories, empty ones included.
 	Dirs() []string

@@ -69,7 +69,7 @@ func TestTheIndexFollowsTheBin(t *testing.T) {
 	assert.Equal(t, want, index.List())
 	assert.Equal(t, 1, index.reads, "a recycle read the whole bin again")
 
-	require.NoError(t, testFdo().Evict(want[0].ID))
+	require.NoError(t, testFdo().Evict(want[0].ID, nil))
 	refreshUntil(t, index, func() bool { return len(index.List()) == 1 })
 }
 

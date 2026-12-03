@@ -84,7 +84,7 @@ func TestEvictDestroysAnEntryAndItsMetadata(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, items, 1)
 
-	require.NoError(t, b.Evict(items[0].ID))
+	require.NoError(t, b.Evict(items[0].ID, nil))
 
 	after, err := b.List()
 	require.NoError(t, err)
@@ -104,7 +104,7 @@ func TestEvictRejectsAnIDOutsideTheBin(t *testing.T) {
 
 	b := testFdo()
 	for _, id := range []string{"", "not-an-id", outsider, filepath.Join(work, "nope", "files", "x")} {
-		assert.ErrorIs(t, b.Evict(id), bin.ErrNotFound, "evict(%q)", id)
+		assert.ErrorIs(t, b.Evict(id, nil), bin.ErrNotFound, "evict(%q)", id)
 	}
 	assert.FileExists(t, outsider, "a hostile ID reached a file outside the bin")
 }
@@ -440,7 +440,7 @@ func TestAnUnrecordedEntryIsListedSizedAndRecorded(t *testing.T) {
 	_, err = fdoRestore(again[0].ID)
 	require.ErrorIs(t, err, bin.ErrUnknownOrigin)
 
-	require.NoError(t, testFdo().Evict(again[0].ID))
+	require.NoError(t, testFdo().Evict(again[0].ID, nil))
 	assert.NoDirExists(t, orphan)
 	assert.NoFileExists(t, infoPath)
 }

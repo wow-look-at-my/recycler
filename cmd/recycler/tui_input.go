@@ -16,24 +16,32 @@ import (
 // Update takes one message from the program. A key or a click it does not claim goes on to the view, and the view's
 // events come back here.
 func (m *model) Update(p *tml.Program, msg tml.Msg) bool {
+	if m.post == nil {
+		m.post = p.Send
+	}
 	handled := true
 	switch msg := msg.(type) {
 	case tml.Resize:
 		m.width, m.height = msg.Width, msg.Height
 	case tml.Key:
 		handled = m.hotkey(msg)
-		if m.quitting {
-			p.Quit()
-		}
 	case tml.Mouse:
 		// The pointer moving changes nothing here, so it costs no layout.
 		if !m.pointer(msg) {
 			return false
 		}
 	case tml.Event:
-		m.event(msg)
+		// Nothing acts behind the progress bar of a delete.
+		if m.deleting == nil {
+			m.event(msg)
+		}
 	default:
-		return false
+		if !m.deliver(msg) {
+			return false
+		}
+	}
+	if m.quitting {
+		p.Quit()
 	}
 	m.settle()
 	return handled
@@ -254,6 +262,10 @@ func (m *model) runMenu(i int) {
 }
 
 func (m *model) hotkey(msg tml.Key) bool {
+	if m.deleting != nil {
+		m.deleteKey(msg.String())
+		return true
+	}
 	switch msg.String() {
 	case "ctrl+c":
 		m.quitting = true

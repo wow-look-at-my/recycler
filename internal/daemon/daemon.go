@@ -146,7 +146,7 @@ func settleBuildOutput(b bin.Backend, items []bin.Item, budget int64) ([]Evictio
 	tracef("the bin holds build output past its %s budget; giving back %d items", formatBytes(uint64(budget)), len(over))
 	for _, it := range over {
 		ev := Eviction{Item: it, Reason: reason}
-		if err := b.Evict(it.ID); err != nil {
+		if err := b.Evict(it.ID, nil); err != nil {
 			ev.Error = fmt.Errorf("evicting %s: %w", it.ID, err)
 		} else {
 			gone.Add(it.ID)
@@ -254,7 +254,7 @@ func everything(bin.Item) bool { return true }
 // evictFrom answers a give that evicts from b.
 func evictFrom(b bin.Backend) func(bin.Item) error {
 	return func(it bin.Item) error {
-		if err := b.Evict(it.ID); err != nil {
+		if err := b.Evict(it.ID, nil); err != nil {
 			return fmt.Errorf("evicting %s: %w", it.ID, err)
 		}
 		return nil

@@ -72,37 +72,6 @@ func (m *model) report(verb string, done int, last string, failed []string, skip
 	m.say(strings.Join(parts, "; "), style)
 }
 
-// delete removes each target permanently.
-func (m *model) delete() {
-	targets := m.targets()
-	ids := make([]string, len(targets))
-	for i, item := range targets {
-		ids[i] = item.ID
-	}
-	evicted, err := recycler.Delete(ids...)
-	if err != nil {
-		m.say(err.Error(), "danger")
-		return
-	}
-	done, failed := 0, []string{}
-	for _, ev := range evicted {
-		if ev.Error != nil {
-			failed = append(failed, ev.Error.Error())
-			continue
-		}
-		delete(m.marks, ev.Item.ID)
-		done++
-	}
-	last := ""
-	if done == 1 && len(targets) == 1 {
-		last = targets[0].Name + " permanently"
-	}
-	m.report("deleted", done, last, failed, 0)
-	if done > 1 {
-		m.status = strings.Replace(m.status, "items", "items permanently", 1)
-	}
-	m.reload()
-}
 
 // openPrompt asks where to restore the targets, starting from the directory the interface was opened in.
 func (m *model) openPrompt() {

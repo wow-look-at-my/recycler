@@ -267,12 +267,12 @@ func (t *fdoTrash) Restore(id, dest string) (string, error) {
 }
 
 // evict destroys a recycled item and its metadata.
-func (t *fdoTrash) Evict(id string) error {
+func (t *fdoTrash) Evict(id string, freed func(int64)) error {
 	file, infoPath, err := t.resolveID(id)
 	if err != nil {
 		return err
 	}
-	if err := os.RemoveAll(file); err != nil {
+	if err := fsutil.RemoveAll(file, freed); err != nil {
 		return err
 	}
 	os.Remove(infoPath)

@@ -49,6 +49,13 @@
 	<Property name="askVariant" type="string" default="primary"/>
 	<Property name="askDanger" type="bool" default="false"/>
 
+	<!-- A permanent delete in progress. deleteBar is how much has gone, out of 1000. -->
+	<Property name="deleting" type="bool" default="false"/>
+	<Property name="deleteText" type="string" default=""/>
+	<Property name="deleteSize" type="string" default=""/>
+	<Property name="deleteHint" type="string" default=""/>
+	<Property name="deleteBar" type="int" default="0"/>
+
 	<Template>
 		<Canvas>
 			<Stack gap="1" style="page">
@@ -119,6 +126,20 @@
 					<Stack orientation="horizontal" gap="2">
 						<Button id="confirmDanger" action="confirm" label="{askLabel}" variant="danger"/>
 						<Button id="cancelDanger" action="cancel" label="Cancel"/>
+					</Stack>
+				</Stack>
+			</Popup>
+
+			<!-- The lines keep one width, so the popup does not move as the names change. -->
+			<Popup title="Deleting permanently" color="{theme.danger}" if="{deleting}">
+				<Stack gap="1">
+					<Text width="56" overflow="ellipsis">{deleteText}</Text>
+					<ProgressBar id="deleteBar" value="{deleteBar}" max="1000" percent="true" width="56"
+						color="{theme.danger}" trackColor="{theme.line}"/>
+					<Stack orientation="horizontal" gap="2" width="56">
+						<Text style="muted">{deleteSize}</Text>
+						<Spacer width="*"/>
+						<Text style="muted">{deleteHint}</Text>
 					</Stack>
 				</Stack>
 			</Popup>

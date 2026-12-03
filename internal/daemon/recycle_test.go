@@ -47,7 +47,7 @@ func (b *shelfBin) Restore(string, string) (string, error) { return "", nil }
 func (b *shelfBin) Dirs() []string                         { return []string{b.dir} }
 func (b *shelfBin) DirFor(string) (string, error)          { return b.dir, nil }
 
-func (b *shelfBin) Evict(id string) error {
+func (b *shelfBin) Evict(id string, _ func(int64)) error {
 	if err, bad := b.fail[id]; bad {
 		return err
 	}

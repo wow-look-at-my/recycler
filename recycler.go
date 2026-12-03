@@ -163,8 +163,20 @@ type EmptyReport = daemon.EmptyReport
 // Empty permanently deletes what c selects from the recycle bin, oldest first.
 func Empty(c EmptyCriteria, dryRun bool) (EmptyReport, error) { return daemon.Empty(c, dryRun) }
 
+
 // Delete permanently removes the items with the given IDs from the recycle bin, and reports what became of each.
-func Delete(ids ...string) ([]Eviction, error) { return daemon.Delete(ids) }
+func Delete(ids ...string) ([]Eviction, error) {
+	return daemon.Delete(context.Background(), ids, nil)
+}
+
+// DeleteProgress is how far a [DeleteEach] has got: the item that goes now, and the bytes of it removed so far.
+type DeleteProgress = daemon.DeleteProgress
+
+// DeleteEach is [Delete] that tells progress when an item starts and when a file of it goes. A ctx that ends stops
+// it before the next item, and the items after that stay in the recycle bin.
+func DeleteEach(ctx context.Context, ids []string, progress func(DeleteProgress)) ([]Eviction, error) {
+	return daemon.Delete(ctx, ids, progress)
+}
 
 // RunningDaemon returns the build of the daemon holding the lock, and whether one recorded a build at all.
 func RunningDaemon() (DaemonIdentity, bool) { return daemon.Running() }

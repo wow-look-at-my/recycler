@@ -27,16 +27,35 @@ func screen(t *testing.T, m *model) string {
 // between them is what sizes the viewport.
 func press(t *testing.T, m *model, keys ...string) {
 	t.Helper()
-	p, err := tml.NewProgram(m.view, m, tml.ProgramOptions{NoInput: true, Output: io.Discard})
-	require.NoError(t, err)
+	p := program(t, m)
+	inbox := make(chan tml.Msg, 16)
+	m.post = func(msg tml.Msg) { inbox <- msg }
 	for _, key := range keys {
-		msg := input.ParseKey(key)
-		if !m.Update(p, msg) {
-			for _, event := range m.view.UI().Update(msg) {
-				m.Update(p, event)
-			}
+		tap(t, m, p, key)
+		// A delete runs off the loop. The test waits for it the way a person would.
+		for m.deleting != nil {
+			m.Update(p, <-inbox)
 		}
 		screen(t, m)
+	}
+}
+
+// program is a program that never runs: Update wants one to quit and to send to.
+func program(t *testing.T, m *model) *tml.Program {
+	t.Helper()
+	p, err := tml.NewProgram(m.view, m, tml.ProgramOptions{NoInput: true, Output: io.Discard})
+	require.NoError(t, err)
+	return p
+}
+
+// tap routes one key and waits for nothing.
+func tap(t *testing.T, m *model, p *tml.Program, key string) {
+	t.Helper()
+	msg := input.ParseKey(key)
+	if !m.Update(p, msg) {
+		for _, event := range m.view.UI().Update(msg) {
+			m.Update(p, event)
+		}
 	}
 }
 
