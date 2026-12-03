@@ -161,4 +161,3 @@ func TestASettingsFileThatCannotBeReadDiscardsNothing(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{"build", "*.o"}, patterns)
 }
-
