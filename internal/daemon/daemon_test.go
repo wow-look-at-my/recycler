@@ -26,7 +26,7 @@ func (f *fakeBackend) Restore(string, string) (string, error)   { return "", nil
 func (f *fakeBackend) Dirs() []string                           { return []string{"/trash"} }
 func (f *fakeBackend) DirFor(string) (string, error)            { return "/trash", nil }
 
-func (f *fakeBackend) Evict(id string) error {
+func (f *fakeBackend) Evict(id string, _ func(int64)) error {
 	if err, bad := f.fail[id]; bad {
 		return err
 	}

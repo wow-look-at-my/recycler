@@ -249,12 +249,12 @@ func (t *winTrash) Restore(id, dest string) (string, error) {
 
 // evict destroys a recycled item and its $I metadata. Only the disk-pressure
 // daemon calls this.
-func (t *winTrash) Evict(id string) error {
+func (t *winTrash) Evict(id string, freed func(int64)) error {
 	data, metaPath, err := t.resolveID(id)
 	if err != nil {
 		return err
 	}
-	if err := os.RemoveAll(data); err != nil {
+	if err := fsutil.RemoveAll(data, freed); err != nil {
 		return err
 	}
 	// The data is gone.

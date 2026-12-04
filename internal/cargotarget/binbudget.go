@@ -105,7 +105,7 @@ func Settle(b bin.Backend, budget int64) ([]Return, error) {
 	var errs []error
 	for _, it := range Overflow(items, budget) {
 		bytes := fsutil.DiskUsage(it.ID)
-		if err := b.Evict(it.ID); err != nil {
+		if err := b.Evict(it.ID, nil); err != nil {
 			errs = append(errs, fmt.Errorf("recycler: giving back %s: %w", it.ID, err))
 			continue
 		}

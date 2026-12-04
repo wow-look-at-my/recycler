@@ -25,6 +25,9 @@ var configCmd = &cobra.Command{
   verbose    true makes the daemon log each sweep and why each item went.
   folders    directories the daemon keeps under a size: see "recycler config
              folder add". No folder is capped until you add one.
+  discard    patterns of paths nothing is kept from, such as build folders: a
+             recycle from one deletes permanently. See "recycler config
+             discard". No path is discarded until you add a pattern.
 
 A running daemon reads a change on its next tick. An AI agent session (one with
 CLAUDECODE, GROK_BUILD or a like variable set) may read the settings but not
@@ -47,6 +50,12 @@ change them.`,
 		}
 		for _, f := range s.Folders {
 			fmt.Fprintf(out, "folder: %s\n", f)
+		}
+		if len(s.Discard) == 0 {
+			fmt.Fprintln(out, "discard: none")
+		}
+		for _, pattern := range s.Discard {
+			fmt.Fprintf(out, "discard: %s\n", pattern)
 		}
 		if path, err := recycler.DaemonSettingsPath(); err == nil {
 			fmt.Fprintf(out, "file: %s\n", path)
@@ -183,7 +192,81 @@ var configFolderRemoveCmd = &cobra.Command{
 	},
 }
 
+var configDiscardCmd = &cobra.Command{
+	Use:   "discard",
+	Short: "Name paths nothing is kept from",
+	Long: `Name paths whose recycled files are never kept. Recycling a path that a
+pattern matches, or anything under such a path, deletes it permanently instead
+of moving it to the bin. This is for what a command rebuilds: build output,
+dependency folders, caches.
+
+  recycler config discard add node_modules
+  recycler config discard add '~/src/*/target'
+  recycler config discard add '/var/tmp/build-*'
+  recycler config discard add '*.pyc'
+  recycler config discard remove node_modules
+
+A pattern that starts with / or ~ is a full path. Any other pattern matches at
+any depth, so "node_modules" is every directory of that name. In a pattern:
+
+  *     any run of characters inside one name
+  ?     one character
+  [a-z] one character of a set
+  **    any number of directories, none included
+
+Quote a pattern, or the shell expands it first. A pattern that matches your
+home directory, or a directory that holds it, is refused. Each delete is
+reported on standard error, and --quiet does not hide it.
+
+The patterns are the "discard" list of the settings file, which "recycler
+config" names. No path is discarded until you add a pattern.`,
+}
+
+var configDiscardAddCmd = &cobra.Command{
+	Use:   "add <pattern>",
+	Short: "Keep nothing recycled from the paths a pattern matches",
+	Args:  cobra.ExactArgs(1),
+	RunE: func(cmd *cobra.Command, args []string) error {
+		if err := daemon.ValidateDiscard(args[0]); err != nil {
+			return err
+		}
+		s, err := recycler.LoadDaemonSettings()
+		if err != nil {
+			return err
+		}
+		if err := recycler.SaveDaemonSettings(s.WithDiscard(args[0])); err != nil {
+			return err
+		}
+		fmt.Fprintf(cmd.OutOrStdout(), "a recycle from %s now deletes permanently\n", args[0])
+		return nil
+	},
+}
+
+var configDiscardRemoveCmd = &cobra.Command{
+	Use:   "remove <pattern>",
+	Short: "Recycle from the paths a pattern matches again",
+	Args:  cobra.ExactArgs(1),
+	RunE: func(cmd *cobra.Command, args []string) error {
+		s, err := recycler.LoadDaemonSettings()
+		if err != nil {
+			return err
+		}
+		kept := s.WithoutDiscard(args[0])
+		if len(kept.Discard) == len(s.Discard) {
+			return fmt.Errorf("%s is not a discard pattern", args[0])
+		}
+		if err := recycler.SaveDaemonSettings(kept); err != nil {
+			return err
+		}
+		fmt.Fprintf(cmd.OutOrStdout(), "a recycle from %s goes to the bin again\n", args[0])
+		return nil
+	},
+}
+
 func init() {
+	configDiscardCmd.AddCommand(configDiscardAddCmd)
+	configDiscardCmd.AddCommand(configDiscardRemoveCmd)
+	configCmd.AddCommand(configDiscardCmd)
 	configFolderAddCmd.Flags().Bool("delete", false, "delete the files permanently instead of recycling them")
 	configFolderCmd.AddCommand(configFolderAddCmd)
 	configFolderCmd.AddCommand(configFolderRemoveCmd)

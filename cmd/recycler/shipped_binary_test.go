@@ -27,6 +27,29 @@ func shippedBinary(t *testing.T) string {
 	return abs
 }
 
+// shippedHome answers a home of the test's own for the binary. Nothing may
+// write there once the command returns. A home that cannot be removed fails
+// the test with the names of what it still holds.
+func shippedHome(t *testing.T) string {
+	t.Helper()
+	home := t.TempDir()
+	t.Cleanup(func() {
+		err := os.RemoveAll(home)
+		if err == nil {
+			return
+		}
+		var left []string
+		filepath.WalkDir(home, func(path string, _ os.DirEntry, _ error) error {
+			if path != home {
+				left = append(left, strings.TrimPrefix(path, home))
+			}
+			return nil
+		})
+		t.Errorf("removing %s: %v; it still holds %q", home, err, left)
+	})
+	return home
+}
+
 // runShipped runs the binary against a home of its own, so the host's real
 // recycle bin is never touched.
 func runShipped(t *testing.T, bin, home string, args ...string) (string, error) {
@@ -45,7 +68,7 @@ func runShipped(t *testing.T, bin, home string, args ...string) (string, error) 
 // say nothing about a daemon it could not start.
 func TestTheShippedBinaryRecyclesAndRestores(t *testing.T) {
 	bin := shippedBinary(t)
-	home := t.TempDir()
+	home := shippedHome(t)
 	path := filepath.Join(home, "notes.txt")
 	require.NoError(t, os.WriteFile(path, []byte("keep"), 0o644))
 
@@ -63,7 +86,7 @@ func TestTheShippedBinaryRecyclesAndRestores(t *testing.T) {
 // Build tags pick the FreeDesktop bin on a Mac, where Finder cannot see it.
 func TestTheShippedBinaryUsesThisHostsBin(t *testing.T) {
 	bin := shippedBinary(t)
-	home := t.TempDir()
+	home := shippedHome(t)
 	path := filepath.Join(home, "notes.txt")
 	require.NoError(t, os.WriteFile(path, []byte("keep"), 0o644))
 

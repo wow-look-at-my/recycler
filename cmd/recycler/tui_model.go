@@ -93,6 +93,11 @@ type model struct {
 	prompting bool
 	prompt    string
 
+	// deleting is the permanent delete in progress, when there is one.
+	deleting *deletion
+	// post takes the messages a delete sends from its own goroutine. It is the program's Send.
+	post func(tml.Msg)
+
 	menu         []menuEntry
 	menuX, menuY int
 	menuSelected int
@@ -410,6 +415,7 @@ func (m *model) Props() tml.Props {
 		origin = "unknown"
 	}
 	title, question, detail, label := m.question()
+	deleteText, deleteSize, deleteHint, deleteBar := m.deleteProps()
 
 	labels := make([]string, len(m.menu))
 	for i, entry := range m.menu {
@@ -453,6 +459,12 @@ func (m *model) Props() tml.Props {
 		"askTo":      sema.StringValue(detail),
 		"askLabel":   sema.StringValue(label),
 		"askVariant": sema.StringValue("primary"),
+
+		"deleting":   sema.BoolValue(m.deleting != nil),
+		"deleteText": sema.StringValue(deleteText),
+		"deleteSize": sema.StringValue(deleteSize),
+		"deleteHint": sema.StringValue(deleteHint),
+		"deleteBar":  sema.StringValue(strconv.Itoa(deleteBar)),
 
 		"prompting":    sema.BoolValue(m.prompting),
 		"prompt":       sema.StringValue(m.prompt),

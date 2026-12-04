@@ -25,13 +25,26 @@ recycler empty --min-free 50GB --max-size 20GB --dry-run
 recycler config folder add /tmp 10GB --delete       # keep /tmp under 10GB
 recycler config folder add ~/scratch 20GB           # same, but to the bin
 recycler daemon --folder /tmp:10GB:delete           # a folder for one run
+recycler config discard add node_modules            # keep nothing recycled from there
+recycler config discard add '~/src/*/target'        # wildcards, quoted
 ```
 
 A capped folder loses its least recently used files first once it is over its size: to the recycle bin, or permanently with `--delete`. Only your own files go, and only those not used in the last hour. No folder is capped until you add one, a cap is at least 1 GiB. A folder cannot hold your home directory.
 
+A discard pattern names paths nothing is kept from, such as build folders. Recycling a path that a pattern matches, or anything under it, deletes it permanently, and `recycler trash` says so on standard error. A pattern that starts with `/` or `~` is a full path, and any other pattern matches at any depth.
+
+```
+*       any run of characters inside one name
+?       one character
+[a-z]   one character of a set
+**      any number of directories
+```
+
+The patterns are the `discard` list of the settings file that `recycler config` names. No path is discarded until you add a pattern. A pattern that matches your home directory is refused.
+
 `recycler empty` is the only command of yours that deletes from the bin. It takes items recycled longer ago than an age, the oldest items until a filesystem has some free space. Otherwise, it takes the oldest items until the bin weighs at most a size. It lists them and asks first. It refuses an age under a day, a bin size under 1 GiB and a free-space goal over half the filesystem. It never takes anything recycled in the last day.
 
-It cannot empty the whole bin. An AI agent session (with `CLAUDECODE`, `GROK_BUILD` or a like variable set) can neither empty the bin, change `min-free`, nor cap a folder. A process running under a known agent is refused the same way, whatever its variables say.
+It cannot empty the whole bin. An AI agent session (with `CLAUDECODE`, `GROK_BUILD` or a like variable set) can neither empty the bin, change `min-free`, cap a folder, nor add a discard pattern. A process running under a known agent is refused the same way, whatever its variables say.
 
 The daemon also deletes, because a bin nobody empties fills the disk and the recycled copy is what holds the space. Recycling something starts a daemon that reads free space every few seconds. It gives back the oldest items when a filesystem drops under a fortieth free (50 GB of a 2 TB disk), or 200 GiB, whichever is smaller. `min-free` raises that, up to half the filesystem, and it logs every item it deletes and the rule that chose it. It uses the size recorded when each item was recycled, so it never walks the bin to measure it. There is one daemon per user.
 
@@ -63,7 +76,7 @@ Run on a terminal with no arguments, `recycler` opens the bin in a browser. Redi
 | `/` | | filter by name or path, `esc` clears |
 | `m` | right-click | a menu of what can be done to the item |
 
-The bin opens as a tree of the directories things came from. Every version of one path shares a row. An action takes every marked item, or everything the selected row holds when nothing is marked. A directory row restores or deletes all of it at once. An AI agent session cannot delete from the browser.
+The bin opens as a tree of the directories things came from. Every version of one path shares a row. An action takes every marked item, or everything the selected row holds when nothing is marked. A directory row restores or deletes all of it at once. A permanent delete shows a progress bar that moves as each file goes, and `esc` stops it before the next item. An AI agent session cannot delete from the browser.
 
 `restore` takes the ID from `recycler list`, or a name or original path when it matches exactly one item. `list --json` prints the same data for scripts.
 

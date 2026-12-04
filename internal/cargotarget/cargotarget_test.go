@@ -127,7 +127,7 @@ func (b *recordingBin) Restore(string, string) (string, error) { return "", nil 
 func (b *recordingBin) Dirs() []string                         { return []string{b.dir} }
 func (b *recordingBin) DirFor(string) (string, error)          { return b.dir, nil }
 
-func (b *recordingBin) Evict(id string) error {
+func (b *recordingBin) Evict(id string, _ func(int64)) error {
 	if err := os.RemoveAll(id); err != nil {
 		return err
 	}

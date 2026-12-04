@@ -19,5 +19,5 @@ func Free(path string) (avail, total uint64, err error) {
 	if st.F_bavail < 0 {
 		return 0, uint64(st.F_blocks) * block, nil
 	}
-	return uint64(st.F_bavail) * block, reachable(st.F_blocks, st.F_bfree, st.F_bavail) * block, nil
+	return uint64(st.F_bavail) * block, reachable(st.F_blocks, st.F_bfree, uint64(st.F_bavail)) * block, nil
 }

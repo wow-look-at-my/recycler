@@ -1,4 +1,4 @@
-//go:build linux || darwin || freebsd || dragonfly
+//go:build linux || darwin || dragonfly
 
 // Free reports the available and total bytes of the filesystem holding path.
 

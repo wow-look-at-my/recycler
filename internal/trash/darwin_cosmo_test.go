@@ -144,7 +144,7 @@ func TestTheMacBinEvictsTheRecordWithTheItem(t *testing.T) {
 	dir, name := filepath.Dir(items[0].ID), filepath.Base(items[0].ID)
 	require.Contains(t, putback.Read(dir), name)
 
-	require.NoError(t, b.Evict(items[0].ID))
+	require.NoError(t, b.Evict(items[0].ID, nil))
 	assert.NoFileExists(t, items[0].ID)
 	assert.NotContains(t, putback.Read(dir), name, "the put back record outlived the evicted item")
 }
@@ -159,7 +159,7 @@ func TestTheMacBinRejectsAnIDOutsideIt(t *testing.T) {
 	for _, id := range []string{"", "not-an-id", outsider, filepath.Join(work, "nope")} {
 		_, err := b.Restore(id, "")
 		assert.ErrorIs(t, err, bin.ErrNotFound, "restore(%q)", id)
-		assert.ErrorIs(t, b.Evict(id), bin.ErrNotFound, "evict(%q)", id)
+		assert.ErrorIs(t, b.Evict(id, nil), bin.ErrNotFound, "evict(%q)", id)
 	}
 	assert.FileExists(t, outsider, "a hostile ID reached outside the bin")
 }

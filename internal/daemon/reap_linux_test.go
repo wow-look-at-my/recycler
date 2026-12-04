@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"testing"
 	"time"
 
@@ -46,6 +47,10 @@ func startStandIn(t *testing.T, lock string, args ...string) *exec.Cmd {
 	line, err := bufio.NewReader(out).ReadString('\n')
 	require.NoError(t, err, "the stand-in never took its lock")
 	require.Equal(t, "holding\n", line)
+	// A portable build on macOS gets a /proc from its runtime, which shows a process no descriptors but its own.
+	if _, err := os.ReadDir("/proc/" + strconv.Itoa(cmd.Process.Pid) + "/fd"); err != nil {
+		t.Skip("this system shows no process the descriptors of another, so nothing is reaped: ", err)
+	}
 	return cmd
 }
 
