@@ -55,7 +55,7 @@ func TestADeleteShowsHowFarItHasGot(t *testing.T) {
 	assert.Contains(t, out, "Deleting permanently")
 	assert.Contains(t, out, "1 of 2: "+targets[0].Name)
 	assert.Contains(t, out, "  0%")
-	assert.Contains(t, out, "esc stops after this item")
+	assert.Contains(t, out, "esc stop")
 
 	// Both files are the same length, so the first one is half of the bar.
 	m.Update(p, deleteStep{Index: 1, Item: targets[1]})
@@ -122,7 +122,7 @@ func TestEscStopsADeleteBeforeTheNextItem(t *testing.T) {
 	inbox := startDelete(t, m, p)
 
 	tap(t, m, p, "esc")
-	assert.Contains(t, screen(t, m), "stops after this item")
+	assert.Contains(t, screen(t, m), "stopping")
 	assert.False(t, m.quitting, "esc stops the delete, not the program")
 
 	release()

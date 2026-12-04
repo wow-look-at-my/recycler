@@ -149,9 +149,9 @@ func (m *model) deleteProps() (text, size, hint string, bar int) {
 	if n := len(d.targets); n > 1 {
 		text = fmt.Sprintf("%d of %d: %s", min(d.at.Index+1, n), n, text)
 	}
-	hint = "esc stops after this item"
+	hint = "esc stop"
 	if d.stopping {
-		hint = "stops after this item"
+		hint = "stopping"
 	}
 	return text, humanSize(done) + " of " + humanSize(total), hint, int(done * barScale / total)
 }
