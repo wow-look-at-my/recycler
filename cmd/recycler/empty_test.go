@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -229,6 +231,46 @@ func TestConfigAddsAndRemovesFolders(t *testing.T) {
 	s, err = recycler.LoadDaemonSettings()
 	require.NoError(t, err)
 	assert.Equal(t, []daemon.Folder{{Dir: "/var/tmp", Max: "2GiB"}}, s.Folders)
+}
+
+// Every folder the help and the README give as an example is one the command
+// takes. A /tmp is among them, and it is often a filesystem of its own.
+func TestTheFolderExamplesAreAccepted(t *testing.T) {
+	noAgent(t)
+	isolateTrash(t)
+	isolateState(t)
+	home, err := os.UserHomeDir()
+	require.NoError(t, err)
+	readme, err := os.ReadFile(filepath.Join("..", "..", "README.md"))
+	require.NoError(t, err)
+
+	var added, flagged []string
+	for _, line := range strings.Split(configFolderCmd.Long+"\n"+string(readme), "\n") {
+		example, _, _ := strings.Cut(line, "#")
+		args := strings.Fields(example)
+		for i, arg := range args {
+			// The shell expands this before the command reads it.
+			if rest, ok := strings.CutPrefix(arg, "~/"); ok {
+				args[i] = filepath.Join(home, rest)
+			}
+		}
+		switch {
+		case len(args) > 4 && slices.Equal(args[:4], []string{"recycler", "config", "folder", "add"}):
+			_, err := run(t, "", args[1:]...)
+			assert.NoError(t, err, line)
+			added = append(added, args[4])
+		case len(args) == 4 && slices.Equal(args[:3], []string{"recycler", "daemon", "--folder"}):
+			_, err := daemon.ParseFolder(args[3])
+			assert.NoError(t, err, line)
+			flagged = append(flagged, args[3])
+		}
+	}
+	assert.Contains(t, added, "/tmp", "the help names /tmp")
+	assert.Contains(t, flagged, "/tmp:10GB:delete", "the README names /tmp on the daemon command line")
+
+	s, err := recycler.LoadDaemonSettings()
+	require.NoError(t, err)
+	assert.Contains(t, s.Folders, daemon.Folder{Dir: "/tmp", Max: "10GB", Delete: true})
 }
 
 func TestAnAgentSessionCannotCapAFolder(t *testing.T) {

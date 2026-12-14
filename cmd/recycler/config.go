@@ -137,8 +137,10 @@ The daemon never follows a symbolic link, never enters another filesystem
 mounted inside the directory, and never enters a recycle bin. It walks each
 folder once a minute.
 
-The size is at least 1 GiB. A folder cannot be the root of a filesystem, or
-hold your home directory. No folder is capped until you add one.`,
+The size is at least 1 GiB. A folder cannot be the root directory (/), or
+hold your home directory. A mount point under the root is a folder like any
+other: a /tmp on its own filesystem can be capped. No folder is capped until
+you add one.`,
 }
 
 var configFolderAddCmd = &cobra.Command{
