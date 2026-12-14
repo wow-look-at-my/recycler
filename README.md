@@ -29,7 +29,7 @@ recycler config discard add node_modules            # keep nothing recycled from
 recycler config discard add '~/src/*/target'        # wildcards, quoted
 ```
 
-A capped folder loses its least recently used files first once it is over its size: to the recycle bin, or permanently with `--delete`. Only your own files go, and only those not used in the last hour. No folder is capped until you add one, a cap is at least 1 GiB. A folder cannot hold your home directory.
+A capped folder loses its least recently used files first once it is over its size: to the recycle bin, or permanently with `--delete`. Only your own files go, and only those not used in the last hour. No folder is capped until you add one, a cap is at least 1 GiB. A folder cannot be `/` or hold your home directory, and a mount point such as a `/tmp` on its own filesystem is fine.
 
 A discard pattern names paths nothing is kept from, such as build folders. Recycling a path that a pattern matches, or anything under it, deletes it permanently, and `recycler trash` says so on standard error. A pattern that starts with `/` or `~` is a full path, and any other pattern matches at any depth.
 

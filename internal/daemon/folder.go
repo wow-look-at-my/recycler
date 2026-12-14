@@ -67,7 +67,8 @@ func ParseFolder(s string) (Folder, error) {
 }
 
 // Validate refuses a cap low enough to empty the folder, and a folder that
-// holds the home directory or the whole filesystem.
+// holds the home directory or is the root directory. It accepts a mount point
+// under the root, such as a /tmp on its own filesystem.
 func (f Folder) Validate() error {
 	a, err := ParseAmount(f.Max)
 	if err != nil {
@@ -85,7 +86,7 @@ func (f Folder) Validate() error {
 		return fmt.Errorf("recycler: folder %q is not an absolute path", f.Dir)
 	}
 	if filepath.Dir(dir) == dir {
-		return fmt.Errorf("recycler: folder %q is the root of a filesystem", f.Dir)
+		return fmt.Errorf("recycler: folder %q is the root directory, which holds every other folder", f.Dir)
 	}
 	if home, err := accountHome(); err == nil && within(home, dir) {
 		return fmt.Errorf("recycler: folder %q holds the home directory %s", f.Dir, home)

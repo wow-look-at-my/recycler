@@ -3,6 +3,7 @@ package daemon
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -161,7 +162,7 @@ func TestParseFolder(t *testing.T) {
 		dir + ":100MB",         // under the floor
 		dir + ":10%",           // not a size
 		"relative:10GB",        // not absolute
-		"/:10GB:delete",        // the whole filesystem
+		"/:10GB:delete",        // the root directory
 		dir + ":10GB:sometime", // an unknown mode reads as a size
 	} {
 		_, err := ParseFolder(bad)
@@ -175,6 +176,20 @@ func TestAFolderCannotHoldTheHomeDirectory(t *testing.T) {
 	assert.Error(t, Folder{Dir: home, Max: "10GB"}.Validate())
 	assert.Error(t, Folder{Dir: filepath.Dir(home), Max: "10GB"}.Validate())
 	assert.NoError(t, Folder{Dir: filepath.Join(home, "Downloads"), Max: "10GB"}.Validate())
+}
+
+// Only the root directory is refused for what it holds. A mount point under it
+// is a folder like any other, so a /tmp on its own filesystem can be capped.
+func TestAFolderCanBeAMountPointButNotTheRootDirectory(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("these paths are not absolute on Windows")
+	}
+	for _, dir := range []string{"/tmp", "/dev/shm", "/mnt/scratch"} {
+		assert.NoError(t, Folder{Dir: dir, Max: "10GB"}.Validate(), dir)
+	}
+	for _, dir := range []string{"/", "//", "/tmp/.."} {
+		assert.ErrorContains(t, Folder{Dir: dir, Max: "10GB"}.Validate(), "is the root directory", dir)
+	}
 }
 
 // A folder named on the command line takes the place of the one in the file.
